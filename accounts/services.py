@@ -32,8 +32,6 @@ class UserService:
                 f"User Registration of user with email {email} is alreday in progress, check your email for verification or try again after {minutes_remaining} minutes."
             )
 
-        user_data["password"] = make_password(user_data["password"])
-
         token = str(uuid.uuid4())
         user_verfication_key = f"user_verification_token:{token}"
         ttl_seconds = int(ACCOUNT_VERIFICATION_LINK_VALIDITY)

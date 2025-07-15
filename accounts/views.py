@@ -27,6 +27,7 @@ from utils.logger import logger
 class RegisterView(APIView):
     """Register view for new user registration"""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -49,6 +50,7 @@ class RegisterView(APIView):
 class VerifyAccountView(APIView):
     """Handles email link verification for account creation"""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request, token):
@@ -109,6 +111,7 @@ class LogoutView(APIView):
 class ResetPasswordView(APIView):
     """View for reset password"""
 
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -131,6 +134,7 @@ class ResetPasswordView(APIView):
 class PasswordResetTokenVerifyView(APIView):
     """View to verify the password reset token"""
 
+    authentication_classes = []
     permission_classes = []
 
     def get(self, request, token):
@@ -149,7 +153,8 @@ class PasswordResetTokenVerifyView(APIView):
 class PasswordResetConfirmView(APIView):
     """View for confirming the password reset"""
 
-    permission_classes = []
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
     def post(self, request, token):
         user = UserService.verify_reset_password_token(token)
