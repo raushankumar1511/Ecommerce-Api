@@ -5,6 +5,7 @@ import logging
 from rest_framework.exceptions import ValidationError
 from django.core.cache import cache
 from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.hashers import make_password
 
 from accounts.tasks import send_password_reset_email
 from utils.constants.env_constants import (
@@ -31,6 +32,8 @@ class UserService:
                 f"User Registration of user with email {email} is alreday in progress, check your email for verification or try again after {minutes_remaining} minutes."
             )
 
+        user_data["password"] = make_password(user_data["password"])
+
         token = str(uuid.uuid4())
         user_verfication_key = f"user_verification_token:{token}"
         ttl_seconds = int(ACCOUNT_VERIFICATION_LINK_VALIDITY)
@@ -54,7 +57,7 @@ class UserService:
 
         try:
             user_data = json.loads(json_data)
-            user = User.objects.create_user(**user_data)
+            user = User.objects.create(**user_data)
 
             # Cleanup: remove keys from cache
             email = user_data.get("email")
