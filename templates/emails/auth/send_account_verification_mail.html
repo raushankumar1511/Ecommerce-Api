@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+
+{% block subject %}Verify Your Account{% endblock %}
+
+{% block content %}
+<p>Hello {{ username }},</p>
+<p>Thank you for signing up. Please verify your email by clicking the button below:</p>
+<a href="{{ verification_url }}" class="btn">Verify Email</a>
+<p>This link expires in {{ expiry_minutes }} minutes.</p>
+{% endblock %}
