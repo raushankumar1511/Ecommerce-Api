@@ -52,15 +52,10 @@ class LogoutSerializer(serializers.Serializer):
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
-    def validate_email(self, value):
-        try:
-            user = User.objects.get(email=value, is_active=True, is_deleted=False)
-        except User.DoesNotExist:
-            raise serializers.ValidationError("No user found with this email address.")
-        return value
-
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
     new_password = serializers.CharField()
     confirm_password = serializers.CharField()
 
@@ -71,7 +66,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     def validate(self, attrs):
         if str(attrs.get("new_password")) != str(attrs.get("confirm_password")):
             raise serializers.ValidationError(
-                {"confirm_password": "Confirm password should same as new password."}
+                {"confirm_password": "Passwords do not match."}
             )
 
         return attrs

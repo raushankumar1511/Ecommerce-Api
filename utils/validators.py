@@ -1,6 +1,8 @@
+import uuid
+import re
+
 from django.core.validators import RegexValidator, MinLengthValidator
 from rest_framework.serializers import ValidationError
-import re
 
 
 username_validator = RegexValidator(
@@ -43,3 +45,11 @@ def validate_password(value):
         raise ValidationError(errors)
 
     return value
+
+
+def is_valid_uuid(value):
+    try:
+        uuid_obj = uuid.UUID(value)
+        return True
+    except ValueError:
+        return False

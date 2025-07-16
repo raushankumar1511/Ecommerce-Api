@@ -1,12 +1,17 @@
+import logging
 from rest_framework.views import exception_handler
 from rest_framework.response import Response
 from rest_framework import status
 from django.http import Http404
 from django.core.exceptions import PermissionDenied
 
+logger = logging.getLogger("django")
+
 
 def custom_exception_handler(exc, context):
     response = exception_handler(exc, context)
+
+    logger.error(f"Exception occurred: {exc}", exc_info=True)
 
     if response is not None:
         error_data = response.data

@@ -33,6 +33,8 @@ from utils.constants.env_constants import (
     DEFAULT_FROM_EMAIL,
     CELERY_BROKER_URL,
     CELERY_RESULT_BACKEND,
+    FRONTEND_URL,
+    PASSWORD_RESET_LINK_VALIDITY,
 )
 from utils.constants.app_constants import ACCESS_TOKEN_LIFETIME, REFRESH_TOKEN_LIFETIME
 
@@ -53,6 +55,8 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+FRONTEND_URL = FRONTEND_URL
+PASSWORD_RESET_TIMEOUT = PASSWORD_RESET_LINK_VALIDITY
 
 # Application definition
 
@@ -69,6 +73,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "django_redis",
+    "django_filters",
 ]
 
 MIDDLEWARE = [

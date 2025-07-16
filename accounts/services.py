@@ -6,12 +6,15 @@ from rest_framework.exceptions import ValidationError
 from django.core.cache import cache
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.hashers import make_password
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
 
 from accounts.tasks import send_password_reset_email
 from utils.constants.env_constants import (
     ACCOUNT_VERIFICATION_LINK_VALIDITY,
     PASSWORD_RESET_LINK_VALIDITY,
 )
+from utils.validators import is_valid_uuid
 from .models import User
 
 logger = logging.getLogger("django")
@@ -71,47 +74,69 @@ class UserService:
 
     @staticmethod
     def send_password_reset_link(email: str) -> bool:
-        user = User.objects.get(email=email)
 
-        cache_key = f"password_reset:{user.id}"
+        user = User.objects.filter(
+            email=email, is_active=True, is_deleted=False
+        ).first()
 
-        if cache_key in cache:
-            ttl = cache.ttl(cache_key)
+        if not user:
+            logger.warning(f"Password reset attempted for non-existent email: {email}")
+            return True
+
+        rate_limit_key = f"password_reset_rate_limit:{user.id}"
+
+        if cache.get(rate_limit_key):
+            ttl = cache.ttl(rate_limit_key)
             minutes_remaining = int(ttl / 60) + 1
-            logger.warning(f"Password reset already requested for: {email}")
+            logger.warning(
+                f"Previous password reset request already in progress for: {email}"
+            )
             raise ValidationError(
-                f"Password reset for user with email {email} is already in progress, please try again after {minutes_remaining} minutes."
+                f"Password reset already requested. Please try again after {minutes_remaining} minutes."
             )
 
         token = default_token_generator.make_token(user=user)
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
 
         ttl_seconds = int(PASSWORD_RESET_LINK_VALIDITY)
-        password_reset_key = f"password_reset_token:{token}"
 
-        cache.set(password_reset_key, user.id, timeout=ttl_seconds)
-        cache.set(cache_key, str(token), timeout=ttl_seconds)
+        cache.set(rate_limit_key, True, timeout=ttl_seconds)
 
-        send_password_reset_email.delay(token=token, email=email)
+        send_password_reset_email.delay(uid=uid, token=token, email=email)
 
         return True
 
     @staticmethod
-    def verify_reset_password_token(token: str):
-
-        password_reset_key = f"password_reset_token:{token}"
-
-        user_id = cache.get(password_reset_key)
-
-        if not user_id:
-            return False
+    def reset_password(uid: str, token: str, new_password):
 
         try:
-            user = User.objects.get(id=user_id)
-        except User.DoesNotExist:
-            logger.error(f"User with ID {user_id} does not exist.")
-            return False
+            decoded_uid = force_str(urlsafe_base64_decode(uid))
+        except Exception:
+            logger.error(f"Invalid uid provided for password reset: {uid}")
+            raise ValidationError("Invalid or expired reset link.")
 
-        if not default_token_generator.check_token(token=token, user=user):
-            return False
+        if not is_valid_uuid(decoded_uid):
+            logger.error(f"Invalid UUID format after decoding uid: {decoded_uid}")
+            raise ValidationError("Invalid or expired reset link.")
+
+        user = User.objects.filter(
+            id=decoded_uid, is_active=True, is_deleted=False
+        ).first()
+
+        if not user:
+            logger.error(f"User not found for UUID: {decoded_uid}")
+            raise ValidationError("Invalid or expired reset link.")
+
+        if not default_token_generator.check_token(user, token):
+            logger.error(f"Invalid token provided for user: {user.email}")
+            raise ValidationError("Invalid or expired reset link.")
+
+        user.set_password(new_password)
+        user.save()
+
+        rate_limit_key = f"password_reset_rate_limit:{user.id}"
+        cache.delete(rate_limit_key)
+
+        logger.info(f"Password reset successful for user: {user.email}")
 
         return user

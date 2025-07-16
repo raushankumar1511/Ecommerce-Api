@@ -4,9 +4,12 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.exceptions import ValidationError
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters
 from django.core.cache import cache
 from django.contrib.auth import authenticate
 
+from accounts.filters import UserFilter
 from .tasks import send_account_verification_email
 from .serializers import (
     LogoutSerializer,
@@ -131,54 +134,30 @@ class ResetPasswordView(APIView):
         )
 
 
-class PasswordResetTokenVerifyView(APIView):
-    """View to verify the password reset token"""
-
-    authentication_classes = []
-    permission_classes = []
-
-    def get(self, request, token):
-        user = UserService.verify_reset_password_token(token)
-        if not user:
-            return Response(
-                {"error": "Invalid or expired token."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return Response(
-            {"message": "Token is valid."},
-            status=status.HTTP_200_OK,
-        )
-
-
 class PasswordResetConfirmView(APIView):
     """View for confirming the password reset"""
 
     authentication_classes = []
     permission_classes = [AllowAny]
 
-    def post(self, request, token):
-        user = UserService.verify_reset_password_token(token)
-        if not user:
-            return Response(
-                {"error": "Invalid or expired token."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+    def post(self, request):
         serializer = PasswordResetConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        uid = serializer.validated_data["uid"]
+        token = serializer.validated_data["token"]
         new_password = serializer.validated_data["new_password"]
-        user.set_password(new_password)
-        user.save()
 
-        # Cleanup: remove keys from cache
-        cache.delete(f"password_reset_token:{token}")
-        cache.delete(f"password_reset:{user.id}")
+        try:
 
-        return Response(
-            {"message": "Your password has been reset successfully."},
-            status=status.HTTP_200_OK,
-        )
+            user = UserService.reset_password(uid, token, new_password)
+
+            return Response(
+                {"message": "Your password has been reset successfully."},
+                status=status.HTTP_200_OK,
+            )
+        except ValidationError as e:
+            raise e
 
 
 class UpdatePasswordView(APIView):
@@ -205,6 +184,9 @@ class UserReadOnlyView(viewsets.ReadOnlyModelViewSet):
 
     queryset = User.objects.filter(is_deleted=False)
     permission_classes = [IsAdminUser]
+    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filterset_class = UserFilter
+    ordering_fields = ["created_at", "dob", "email", "username", "is_active"]
 
     def get_serializer_class(self):
         if self.action == "list":
