@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block subject %}Notification{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            margin: 0;
+            padding: 40px 0;
+        }
+
+        .email-wrapper {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.05);
+        }
+
+        .email-header {
+            background-color: #007bff;
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+
+        .email-body {
+            padding: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 25px;
+            background-color: #007bff;
+            color: #fff !important;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .email-footer {
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: #999;
+            text-align: center;
+            padding: 20px 30px;
+            border-top: 1px solid #eee;
+        }
+
+        a {
+            color: #007bff;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-wrapper">
+        <div class="email-header">
+            <h2>{% block header %}Ecommerce Platform{% endblock %}</h2>
+        </div>
+
+        <div class="email-body">
+            {% block content %}
+            <!-- Dynamic content will go here -->
+            {% endblock %}
+        </div>
+
+        <div class="email-footer">
+            {% block footer %}
+                <p>If you did not request this, you can safely ignore this email.</p>
+                <p>&copy; {{ year|default:"2025" }} Ecommerce Inc.</p>
+            {% endblock %}
+        </div>
+    </div>
+</body>
+</html>
