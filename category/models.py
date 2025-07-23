@@ -8,7 +8,7 @@ class Category(BaseModel):
 
     name = models.CharField(max_length=120)
     description = models.CharField(max_length=500)
-    slug = models.SlugField(max_length=120)
+    slug = models.SlugField(max_length=120, unique=True)
     parent = models.ForeignKey(
         "self", blank=True, null=True, on_delete=models.CASCADE, related_name="children"
     )
