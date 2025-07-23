@@ -1,14 +1,23 @@
-from rest_framework import viewsets, filters, status
-from rest_framework.response import Response
-from rest_framework.decorators import action
+import logging
+
+from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from address.serializers import AddressSerializer
+
 from .models import Address
+
+logger = logging.getLogger("django")
 
 
 class AddressViewSet(viewsets.ModelViewSet):
-    """View for the Address management"""
+    """
+    ViewSet for managing user addresses.
+    - Supports listing, creating, updating, deleting, and setting a default address.
+    """
 
     serializer_class = AddressSerializer
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
@@ -17,39 +26,53 @@ class AddressViewSet(viewsets.ModelViewSet):
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        user = self.request.user
-        return Address.objects.filter(is_deleted=False, user=user)
+        return Address.objects.filter(user=self.request.user, is_deleted=False)
 
     def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        was_default = instance.is_default
-        instance.is_deleted = True
-        instance.save()
+        address = self.get_object()
+        was_default = address.is_default
 
-        # if the address that is being deleted if it is a defalut address the setting the newly created address to default
-        if was_default:
-            address = (
-                Address.objects.filter(user=request.user, is_deleted=False)
-                .exclude(id=instance.id)
-                .order_by("-created_at")
-                .first()
+        with transaction.atomic():
+            address.is_deleted = True
+            address.save()
+            logger.info(
+                f"Soft-deleted address ID {address.id} for user {request.user.id}"
             )
-            if address:
-                address.is_default = True
-                address.save()
+
+            # If the deleted address was default, set the most recent remaining address as default.
+            if was_default:
+                new_default_address = (
+                    Address.objects.filter(user=request.user, is_deleted=False)
+                    .exclude(id=address.id)
+                    .order_by("-created_at")
+                    .first()
+                )
+                if new_default_address:
+                    new_default_address.is_default = True
+                    new_default_address.save()
+                    logger.info(
+                        f"Default address set to ID {new_default_address.id} for user {request.user.id}"
+                    )
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=["post"])
     def set_default(self, request, pk=None):
-        """Set and address a default"""
-
+        """
+        Sets the specified address as the default address for the user.
+        """
         address = self.get_object()
-        Address.objects.filter(user=request.user, is_default=True).exclude(
-            id=address.id
-        ).update(is_default=False)
-        address.is_default = True
-        address.save()
+
+        with transaction.atomic():
+            Address.objects.filter(user=request.user, is_default=True).exclude(
+                id=address.id
+            ).update(is_default=False)
+            address.is_default = True
+            address.save()
+
+        logger.info(
+            f"Address ID {address.id} set as default for user {request.user.id}"
+        )
         return Response(
             {
                 "message": "Address set as default successfully",

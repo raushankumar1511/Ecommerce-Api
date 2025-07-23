@@ -1,5 +1,5 @@
-from rest_framework import serializers
 from django.db import transaction
+from rest_framework import serializers
 
 from .models import Address
 
@@ -33,7 +33,8 @@ class AddressSerializer(serializers.ModelSerializer):
         request = self.context["request"]
         validated_data["user"] = request.user
         with transaction.atomic():
-            if validated_data["is_default"]:
+            # If the new address is marked as default, unset the previous default addresses for the user.
+            if validated_data.get("is_default"):
                 Address.objects.filter(user=request.user, is_default=True).update(
                     is_default=False
                 )
@@ -41,6 +42,7 @@ class AddressSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         with transaction.atomic():
+            # If this address updated to default address then unset the previous default address before updating.
             if validated_data.get("is_default"):
                 Address.objects.filter(user=instance.user, is_default=True).exclude(
                     id=instance.id
