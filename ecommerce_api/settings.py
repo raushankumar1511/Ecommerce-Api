@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "django_redis",
     "django_filters",
+    "address",
     "category",
 ]
 

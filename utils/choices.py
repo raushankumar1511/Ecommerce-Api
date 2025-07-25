@@ -10,3 +10,9 @@ class Gender(models.TextChoices):
 class AuthProvider(models.TextChoices):
     BASIC = "basic", "Basic"
     GOOGLE = "google", "Google"
+
+
+class AddressType(models.TextChoices):
+    HOME = "home", "Home"
+    WORK = "work", "Work"
+    OTHER = "other", "Other"
