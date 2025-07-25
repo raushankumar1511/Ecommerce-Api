@@ -75,6 +75,7 @@ INSTALLED_APPS = [
     "django_redis",
     "django_filters",
     "address",
+    "category",
 ]
 
 MIDDLEWARE = [
