@@ -6,9 +6,8 @@ from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from address.serializers import AddressSerializer
-
-from .models import Address
+from ..models.address import Address
+from ..serializers.address import AddressSerializer
 
 logger = logging.getLogger("django")
 

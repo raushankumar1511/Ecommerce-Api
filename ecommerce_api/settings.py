@@ -12,31 +12,9 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import os
 from datetime import timedelta
-
 from pathlib import Path
 
-from utils.constants.env_constants import (
-    SECRET_KEY,
-    DB_NAME,
-    DB_USER,
-    DB_PASSWORD,
-    DB_HOST,
-    DB_PORT,
-    LOG_BACKUP_COUNT,
-    MAX_LOG_FILE_SIZE,
-    REDIS_CACHE_URL,
-    EMAIL_HOST,
-    EMAIL_HOST_PASSWORD,
-    EMAIL_HOST_USER,
-    EMAIL_PORT,
-    EMAIL_USE_TLS,
-    DEFAULT_FROM_EMAIL,
-    CELERY_BROKER_URL,
-    CELERY_RESULT_BACKEND,
-    FRONTEND_URL,
-    PASSWORD_RESET_LINK_VALIDITY,
-)
-from utils.constants.app_constants import ACCESS_TOKEN_LIFETIME, REFRESH_TOKEN_LIFETIME
+from .config import Config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -48,15 +26,15 @@ os.makedirs(LOG_DIR, exist_ok=True)
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = SECRET_KEY
+SECRET_KEY = Config.SECRET_KEY
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
 ALLOWED_HOSTS = []
 
-FRONTEND_URL = FRONTEND_URL
-PASSWORD_RESET_TIMEOUT = PASSWORD_RESET_LINK_VALIDITY
+FRONTEND_URL = Config.FRONTEND_URL
+PASSWORD_RESET_TIMEOUT = Config.PASSWORD_RESET_LINK_VALIDITY
 
 # Application definition
 
@@ -68,14 +46,13 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "phonenumber_field",
-    "accounts",
     "rest_framework",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "django_redis",
     "django_filters",
-    "address",
-    "category",
+    "accounts",
+    "catalog",
 ]
 
 MIDDLEWARE = [
@@ -120,14 +97,14 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=ACCESS_TOKEN_LIFETIME),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=REFRESH_TOKEN_LIFETIME),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=Config.ACCESS_TOKEN_LIFETIME),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=Config.REFRESH_TOKEN_LIFETIME),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": False,
 }
 
-CELERY_BROKER_URL = CELERY_BROKER_URL
-CELERY_RESULT_BACKEND = CELERY_RESULT_BACKEND
+CELERY_BROKER_URL = Config.CELERY_BROKER_URL
+CELERY_RESULT_BACKEND = Config.CELERY_RESULT_BACKEND
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -139,11 +116,11 @@ CELERY_TIMEZONE = "UTC"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": DB_NAME,
-        "USER": DB_USER,
-        "PASSWORD": DB_PASSWORD,
-        "HOST": DB_HOST,
-        "PORT": DB_PORT,
+        "NAME": Config.DB_NAME,
+        "USER": Config.DB_USER,
+        "PASSWORD": Config.DB_PASSWORD,
+        "HOST": Config.DB_HOST,
+        "PORT": Config.DB_PORT,
     }
 }
 
@@ -169,7 +146,7 @@ AUTH_PASSWORD_VALIDATORS = [
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": REDIS_CACHE_URL,
+        "LOCATION": Config.REDIS_CACHE_URL,
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         },
@@ -195,15 +172,8 @@ LOGGING = {
         "django_file": {
             "class": "logging.handlers.RotatingFileHandler",
             "filename": os.path.join(LOG_DIR, "django.log"),
-            "maxBytes": MAX_LOG_FILE_SIZE,
-            "backupCount": LOG_BACKUP_COUNT,
-            "formatter": "standard",
-        },
-        "celery_file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": os.path.join(LOG_DIR, "celery.log"),
-            "maxBytes": MAX_LOG_FILE_SIZE,
-            "backupCount": LOG_BACKUP_COUNT,
+            "maxBytes": Config.MAX_LOG_FILE_SIZE,
+            "backupCount": Config.LOG_BACKUP_COUNT,
             "formatter": "standard",
         },
     },
@@ -212,12 +182,7 @@ LOGGING = {
             "handlers": ["console", "django_file"],
             "level": "INFO",
             "propagate": False,
-        },
-        "celery": {
-            "handlers": ["console", "celery_file"],
-            "level": "INFO",
-            "propagate": False,
-        },
+        }
     },
 }
 
@@ -251,9 +216,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Email setting
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = EMAIL_HOST
-EMAIL_PORT = EMAIL_PORT
-EMAIL_USE_TLS = EMAIL_USE_TLS
-EMAIL_HOST_USER = EMAIL_HOST_USER
-EMAIL_HOST_PASSWORD = EMAIL_HOST_PASSWORD
-DEFAULT_FROM_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_HOST = Config.EMAIL_HOST
+EMAIL_PORT = Config.EMAIL_PORT
+EMAIL_USE_TLS = Config.EMAIL_USE_TLS
+EMAIL_HOST_USER = Config.EMAIL_HOST_USER
+EMAIL_HOST_PASSWORD = Config.EMAIL_HOST_PASSWORD
+DEFAULT_FROM_EMAIL = Config.DEFAULT_FROM_EMAIL

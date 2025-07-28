@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Category
+from .models.category import Category
 
 # Register your models here.
 admin.site.register(Category)

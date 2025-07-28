@@ -1,9 +1,9 @@
-from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 from phonenumber_field.modelfields import PhoneNumberField
 
 from utils.base_model import BaseModel
-from utils.choices import Gender, AuthProvider
+from utils.choices import AuthProvider, Gender
 
 
 class User(AbstractUser, BaseModel):

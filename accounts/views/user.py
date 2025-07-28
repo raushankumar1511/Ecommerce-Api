@@ -1,30 +1,30 @@
-from rest_framework import status, viewsets
-from rest_framework.generics import RetrieveUpdateDestroyAPIView
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import AllowAny, IsAdminUser
-from rest_framework.exceptions import ValidationError
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters
-from django.core.cache import cache
 from django.contrib.auth import authenticate
+from django.db import transaction
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, status, viewsets
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from accounts.filters import UserFilter
-from .tasks import send_account_verification_email
-from .serializers import (
-    LogoutSerializer,
-    UpdatePasswordSerializer,
-    UserSerializer,
+from utils.logger import logger
+from utils.token_handler import TokenHandler
+
+from ..models.user import User
+from ..serializers.user import (
     LogInSerializer,
-    PasswordResetRequestSerializer,
+    LogoutSerializer,
     PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
+    UpdatePasswordSerializer,
     UserDetailSerializer,
+    UserProfileImageUpdateSerializer,
+    UserSerializer,
     UserUpdateSerializer,
 )
-from .models import User
-from .services import UserService
-from utils.token_handler import TokenHandler
-from utils.logger import logger
+from ..services import UserService
+from ..tasks import send_account_verification_email
 
 
 class RegisterView(APIView):
@@ -38,13 +38,12 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
 
         user_data = serializer.validated_data
-
         token = UserService.save_user_data(user_data=user_data)
         send_account_verification_email.delay(token=token, user_data=user_data)
 
         return Response(
             {
-                "message": f"User registration request accepted. Please check your email to verify your account.",
+                "message": "User registration request accepted. Please check your email to verify your account.",
             },
             status=status.HTTP_202_ACCEPTED,
         )
@@ -87,7 +86,6 @@ class LoginView(APIView):
 
         email = validated_data.get("email")
         password = validated_data.get("password")
-
         user = authenticate(email=email, password=password)
 
         if not user:
@@ -122,7 +120,6 @@ class ResetPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
 
         email = serializer.validated_data["email"]
-
         try:
             UserService.send_password_reset_link(email=email)
         except ValidationError as e:
@@ -186,7 +183,7 @@ class UserReadOnlyView(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdminUser]
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
     filterset_class = UserFilter
-    ordering_fields = ["created_at", "dob", "email", "username", "is_active"]
+    ordering_fields = ["created_at"]
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -213,7 +210,23 @@ class UserProfileView(APIView):
 
     def delete(self, request):
         user = request.user
-        user.is_deleted = True
-        user.is_active = False
-        user.save()
+        with transaction.atomic():
+            user.is_deleted = True
+            user.is_active = False
+            user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserProfileImageUpdateView(APIView):
+    """View to update the profile image of User"""
+
+    def patch(self, request):
+        user = request.user
+        serializer = UserProfileImageUpdateSerializer(instance=user, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {"message": "Profile image updated successfully."},
+            status=status.HTTP_200_OK,
+        )

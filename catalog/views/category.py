@@ -6,8 +6,8 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
-from .models import Category
-from .serializers import (
+from ..models.category import Category
+from ..serializers.category import (
     CategoryChildSerializer,
     CategorySerializer,
     CategoryUpdateSerializer,
@@ -66,11 +66,11 @@ class CategoryViewSet(viewsets.ModelViewSet):
             category.is_deleted = True
             category.save()
             logger.info(f"Successfully soft deleted the category {category.id}.")
-        except DatabaseError:
-            logger.error(f"Database error while deleting the category {category.id}.")
+        except DatabaseError as e:
+            logger.error(f"Database error while deleting the category {category.id}")
             return Response(
                 {"error": "Failed to delete category, please try again."},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status=status.HTTP_400_BAD_REQUEST,
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
 

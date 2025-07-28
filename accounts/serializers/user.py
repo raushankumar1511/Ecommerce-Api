@@ -1,12 +1,10 @@
-from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import make_password
 from rest_framework import serializers
-from rest_framework.validators import ValidationError
 
-from utils.validators import validate_password
 from utils.token_handler import TokenHandler
+from utils.validators import validate_password
 
-from .models import User
+from ..models.user import User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -28,6 +26,7 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "is_staff",
+            "profile_image",
         ]
 
     def validate_password(self, password):
@@ -116,6 +115,12 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             "last_name",
             "dob",
             "phone_no",
-            "profile_image",
             "gender",
         ]
+
+
+class UserProfileImageUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["profile_image"]
+        extra_kwargs = {"profile_image": {"write_only": True}}

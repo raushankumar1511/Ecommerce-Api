@@ -1,21 +1,18 @@
-import uuid
 import json
 import logging
+import uuid
 
-from rest_framework.exceptions import ValidationError
-from django.core.cache import cache
 from django.contrib.auth.tokens import default_token_generator
-from django.contrib.auth.hashers import make_password
-from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.core.cache import cache
 from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from rest_framework.exceptions import ValidationError
 
 from accounts.tasks import send_password_reset_email
-from utils.constants.env_constants import (
-    ACCOUNT_VERIFICATION_LINK_VALIDITY,
-    PASSWORD_RESET_LINK_VALIDITY,
-)
+from ecommerce_api.config import Config
 from utils.validators import is_valid_uuid
-from .models import User
+
+from .models.user import User
 
 logger = logging.getLogger("django")
 
@@ -37,7 +34,7 @@ class UserService:
 
         token = str(uuid.uuid4())
         user_verfication_key = f"user_verification_token:{token}"
-        ttl_seconds = int(ACCOUNT_VERIFICATION_LINK_VALIDITY)
+        ttl_seconds = int(Config.ACCOUNT_VERIFICATION_LINK_VALIDITY)
 
         cache.set(signup_key, user_verfication_key, timeout=ttl_seconds)
         cache.set(user_verfication_key, json.dumps(user_data), timeout=ttl_seconds)
@@ -58,7 +55,7 @@ class UserService:
 
         try:
             user_data = json.loads(json_data)
-            user = User.objects.create(**user_data)
+            User.objects.create(**user_data)
 
             # Cleanup: remove keys from cache
             email = user_data.get("email")
@@ -98,7 +95,7 @@ class UserService:
         token = default_token_generator.make_token(user=user)
         uid = urlsafe_base64_encode(force_bytes(user.pk))
 
-        ttl_seconds = int(PASSWORD_RESET_LINK_VALIDITY)
+        ttl_seconds = int(Config.PASSWORD_RESET_LINK_VALIDITY)
 
         cache.set(rate_limit_key, True, timeout=ttl_seconds)
 

@@ -2,7 +2,7 @@ from django.utils.text import slugify
 from rest_framework import serializers
 from rest_framework.serializers import ModelSerializer, ValidationError
 
-from .models import Category
+from ..models.category import Category
 
 
 class CategoryBaseSerializer(ModelSerializer):
@@ -42,14 +42,6 @@ class CategoryBaseSerializer(ModelSerializer):
 
         return value
 
-    def validate(self, attrs):
-        # Ensure slug is correctly set for create and update.
-        name = attrs.get("name")
-        if name:
-            slug_value = slugify(name)
-            attrs["slug"] = slug_value
-        return attrs
-
     def get_has_subcategories(self, category):
         """Check if category have active subcategories or not."""
 
@@ -62,10 +54,22 @@ class CategorySerializer(CategoryBaseSerializer):
     class Meta(CategoryBaseSerializer.Meta):
         pass
 
+    def create(self, validated_data):
+        validated_data["slug"] = slugify(validated_data["name"])
+        return super().create(validated_data)
+
 
 class CategoryUpdateSerializer(CategoryBaseSerializer):
     class Meta(CategoryBaseSerializer.Meta):
         read_only_fields = CategoryBaseSerializer.Meta.read_only_fields + ["parent"]
+
+    def update(self, instance, validated_data):
+        category_name = validated_data.get("name")
+        if category_name:
+            slug_value = slugify(category_name)
+            validated_data["slug"] = slug_value
+
+        return super().update(instance, validated_data)
 
 
 class CategoryChildSerializer(CategoryBaseSerializer):
