@@ -2,8 +2,9 @@ from django.db import models
 from phonenumber_field.modelfields import PhoneNumberField
 
 from utils.base_model import BaseModel
-from accounts.models import User
 from utils.choices import AddressType
+
+from .user import User
 
 
 class Address(BaseModel):

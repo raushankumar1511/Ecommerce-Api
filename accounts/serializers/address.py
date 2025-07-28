@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import Address
+from ..models.address import Address
 
 
 class AddressSerializer(serializers.ModelSerializer):

@@ -1,17 +1,14 @@
 import logging
-from django.template.loader import render_to_string
-from django.urls import reverse
+
 from celery import shared_task
 from django.conf import settings
+from django.template.loader import render_to_string
+from django.urls import reverse
 
-from utils.constants.app_constants import BASE_DOMAIN
+from ecommerce_api.config import Config
 from utils.mail_service import EmailService
-from utils.constants.env_constants import (
-    ACCOUNT_VERIFICATION_LINK_VALIDITY,
-    PASSWORD_RESET_LINK_VALIDITY,
-)
 
-logger = logging.getLogger("celery")
+logger = logging.getLogger("django")
 
 
 @shared_task
@@ -22,8 +19,8 @@ def send_account_verification_email(token: str, user_data: dict):
 
     try:
         relative_url = reverse("verify-user", kwargs={"token": token})
-        verification_url = f"{BASE_DOMAIN}{relative_url}"
-        ttl = ACCOUNT_VERIFICATION_LINK_VALIDITY
+        verification_url = f"{Config.BASE_DOMAIN}{relative_url}"
+        ttl = Config.ACCOUNT_VERIFICATION_LINK_VALIDITY
 
         context = {
             "username": user_data.get("username"),
@@ -65,7 +62,7 @@ def send_password_reset_email(uid: str, token: str, email: str):
     try:
         reset_link = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}/"
 
-        ttl = PASSWORD_RESET_LINK_VALIDITY
+        ttl = Config.PASSWORD_RESET_LINK_VALIDITY
 
         context = {"reset_url": reset_link, "expiry_minutes": ttl}
 
