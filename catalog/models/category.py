@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.query import Q
 
 from utils.base_model import BaseModel
 
@@ -20,3 +21,53 @@ class Category(BaseModel):
     class Meta:
         verbose_name_plural = "Categories"
         verbose_name = "Category"
+
+
+class Attribute(BaseModel):
+    """stores various product attributes(eg: size, color, ram, storage, etc...)"""
+
+    name = models.CharField(max_length=100, unique=True)
+    unit = models.CharField(max_length=50, blank=True, null=True)  # Optional unit
+
+    def __str__(self):
+        return self.name
+
+
+class AttributeValue(BaseModel):
+    """Stores possible values for an attribute."""
+
+    attribute = models.ForeignKey(
+        Attribute, on_delete=models.CASCADE, related_name="values"
+    )
+    value = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attribute", "value"],
+                condition=Q(is_deleted=False),
+                name="unique_attribute_value",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.attribute.name}: {self.value}"
+
+
+class CategoryAttribute(BaseModel):
+    """Links attributes to a category."""
+
+    category = models.ForeignKey(
+        Category, on_delete=models.CASCADE, related_name="attributes"
+    )
+    attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE)
+    required = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["category", "attribute"],
+                condition=Q(is_deleted=False),
+                name="unique_category_attribute",
+            )
+        ]
