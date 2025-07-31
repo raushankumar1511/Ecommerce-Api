@@ -9,7 +9,7 @@ class Category(BaseModel):
 
     name = models.CharField(max_length=120)
     description = models.CharField(max_length=500)
-    slug = models.SlugField(max_length=120, unique=True)
+    slug = models.SlugField(max_length=120)
     parent = models.ForeignKey(
         "self", blank=True, null=True, on_delete=models.CASCADE, related_name="children"
     )
@@ -22,12 +22,29 @@ class Category(BaseModel):
         verbose_name_plural = "Categories"
         verbose_name = "Category"
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=["slug"],
+                condition=Q(is_deleted=False),
+                name="unique_category_slug",
+            )
+        ]
+
 
 class Attribute(BaseModel):
     """stores various product attributes(eg: size, color, ram, storage, etc...)"""
 
-    name = models.CharField(max_length=100, unique=True)
-    unit = models.CharField(max_length=50, blank=True, null=True)  # Optional unit
+    name = models.CharField(max_length=100)
+    unit = models.CharField(max_length=50, blank=True)  # Optional unit
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_attribute_name",
+            )
+        ]
 
     def __str__(self):
         return self.name

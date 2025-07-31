@@ -1,8 +1,8 @@
 from .category import Attribute, AttributeValue, Category, CategoryAttribute
 from .product import (
+    Brand,
     Product,
-    ProductAttributeValues,
-    ProductBrand,
+    ProductAttributeValue,
     ProductCatalogue,
     ProductImage,
 )

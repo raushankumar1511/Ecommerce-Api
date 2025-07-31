@@ -6,10 +6,17 @@ from utils.base_model import BaseModel
 from .category import Attribute, AttributeValue, Category
 
 
-class ProductBrand(BaseModel):
-    """ProductBrand model to store products brands."""
+class Brand(BaseModel):
+    """Model to store various brands."""
 
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"], condition=Q(is_deleted=False), name="unique_brand_name"
+            )
+        ]
 
     def __str__(self):
         return self.name
@@ -20,14 +27,14 @@ class ProductCatalogue(BaseModel):
 
     title = models.CharField(max_length=255)
     category = models.ForeignKey(
-        Category, on_delete=models.CASCADE, related_name="products"
+        Category, on_delete=models.CASCADE, related_name="product_catalogues"
     )
     brand = models.ForeignKey(
-        ProductBrand,
+        Brand,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="products",
+        related_name="product_catalogues",
     )
     description = models.TextField()
     metadata = models.JSONField(blank=True, null=True)
@@ -37,15 +44,22 @@ class ProductCatalogue(BaseModel):
 
 
 class Product(BaseModel):
-    """Product Variant model to store the various variant of a product"""
+    """Product model to store the various variants of a product_catelogue"""
 
     product_catalog = models.ForeignKey(
-        ProductCatalogue, on_delete=models.CASCADE, related_name="variants"
+        ProductCatalogue, on_delete=models.CASCADE, related_name="products"
     )
-    sku = models.CharField(max_length=100, unique=True)
+    sku = models.CharField(max_length=100)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     stock = models.PositiveIntegerField(default=0)
     metadata = models.JSONField(blank=True, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sku"], condition=Q(is_deleted=False), name="unique_product_sku"
+            )
+        ]
 
     def __str__(self):
         return f"{self.product_catalog.title} - {self.sku}"
@@ -58,39 +72,46 @@ class Product(BaseModel):
         }
 
 
-class ProductAttributeValues(BaseModel):
+class ProductAttributeValue(BaseModel):
     """Store attribue value mapping for each product variant."""
 
-    variant = models.ForeignKey(
+    product = models.ForeignKey(
         Product, on_delete=models.CASCADE, related_name="attribute_values"
     )
     attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE)
-    value = models.ForeignKey(AttributeValue, on_delete=models.CASCADE)
+    attribute_value = models.ForeignKey(AttributeValue, on_delete=models.CASCADE)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["variant", "attribute"],
+                fields=["product", "attribute"],
                 condition=Q(is_deleted=False),
-                name="unique_variant_attribute",
+                name="unique_product_attribute",
             )
         ]
 
     def __str__(self):
-        return f"{self.variant} - {self.attribute.name}: {self.value.value}"
+        return f"{self.product} - {self.attribute.name}: {self.value.value}"
 
 
 class ProductImage(BaseModel):
-    """Store the images related to the product variants."""
+    """Store the images related to the products."""
 
-    variant = models.ForeignKey(
+    product = models.ForeignKey(
         Product, on_delete=models.CASCADE, related_name="images"
     )
-    image = models.ImageField(upload_to="product_variant_images/")
+    image = models.ImageField(upload_to="product_images/")
     display_order = models.PositiveIntegerField(
         default=0,
         db_index=True,
     )
 
     class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "display_order"],
+                condition=Q(is_deleted=False),
+                name="unique_product_image_order",
+            )
+        ]
         ordering = ["display_order"]
