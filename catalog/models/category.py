@@ -5,7 +5,7 @@ from utils.base_model import BaseModel
 
 
 class Category(BaseModel):
-    """Cateogory model to store category details."""
+    """Category model to store category details."""
 
     name = models.CharField(max_length=120)
     description = models.CharField(max_length=500)

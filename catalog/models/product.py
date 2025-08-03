@@ -44,7 +44,7 @@ class ProductCatalogue(BaseModel):
 
 
 class Product(BaseModel):
-    """Product model to store the various variants of a product_catelogue"""
+    """Product model to store the various variants of a product catalogue."""
 
     product_catalog = models.ForeignKey(
         ProductCatalogue, on_delete=models.CASCADE, related_name="products"
@@ -67,8 +67,10 @@ class Product(BaseModel):
     # Gives all the attributes of a product in key value pair.
     def get_attributes(self):
         return {
-            av.attribute.name: av.value.value
-            for av in self.attribute_values.select_related("attribute", "value")
+            av.attribute.name: av.attribute_value.value
+            for av in self.attribute_values.select_related(
+                "attribute", "attribute_value"
+            )
         }
 
 
@@ -91,7 +93,7 @@ class ProductAttributeValue(BaseModel):
         ]
 
     def __str__(self):
-        return f"{self.product} - {self.attribute.name}: {self.value.value}"
+        return f"{self.product} - {self.attribute.name}: {self.attribute_value.value}"
 
 
 class ProductImage(BaseModel):
