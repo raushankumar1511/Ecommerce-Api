@@ -19,9 +19,6 @@ class Category(BaseModel):
         return self.name
 
     class Meta:
-        verbose_name_plural = "Categories"
-        verbose_name = "Category"
-
         constraints = [
             models.UniqueConstraint(
                 fields=["slug"],
@@ -30,12 +27,14 @@ class Category(BaseModel):
             )
         ]
 
+    def has_children(self):
+        return self.children.filter(is_deleted=False).exists()
+
 
 class Attribute(BaseModel):
     """stores various product attributes(eg: size, color, ram, storage, etc...)"""
 
     name = models.CharField(max_length=100)
-    unit = models.CharField(max_length=50, blank=True)  # Optional unit
 
     class Meta:
         constraints = [
@@ -51,24 +50,27 @@ class Attribute(BaseModel):
 
 
 class AttributeValue(BaseModel):
-    """Stores possible values for an attribute."""
+    """Stores possible values for an attribute within a specific category."""
 
     attribute = models.ForeignKey(
         Attribute, on_delete=models.CASCADE, related_name="values"
+    )
+    category = models.ForeignKey(
+        Category, on_delete=models.CASCADE, related_name="attribute_values"
     )
     value = models.CharField(max_length=100)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["attribute", "value"],
+                fields=["attribute", "category", "value"],
                 condition=Q(is_deleted=False),
-                name="unique_attribute_value",
+                name="unique_category_attribute_value",
             )
         ]
 
     def __str__(self):
-        return f"{self.attribute.name}: {self.value}"
+        return f"{self.category.name} > {self.attribute.name}: {self.value}"
 
 
 class CategoryAttribute(BaseModel):

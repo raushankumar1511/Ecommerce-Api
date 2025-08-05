@@ -52,6 +52,7 @@ class Product(BaseModel):
     sku = models.CharField(max_length=100)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     stock = models.PositiveIntegerField(default=0)
+    image = models.ImageField(upload_to="product_images/", blank=True, null=True)
     metadata = models.JSONField(blank=True, null=True)
 
     class Meta:
@@ -64,11 +65,11 @@ class Product(BaseModel):
     def __str__(self):
         return f"{self.product_catalog.title} - {self.sku}"
 
-    # Gives all the attributes of a product in key value pair.
     def get_attributes(self):
+        """Get all the attributes of a product in key-value pair."""
         return {
-            av.attribute.name: av.attribute_value.value
-            for av in self.attribute_values.select_related(
+            pav.attribute.name: pav.attribute_value.value
+            for pav in self.attribute_values.select_related(
                 "attribute", "attribute_value"
             )
         }
@@ -94,26 +95,3 @@ class ProductAttributeValue(BaseModel):
 
     def __str__(self):
         return f"{self.product} - {self.attribute.name}: {self.attribute_value.value}"
-
-
-class ProductImage(BaseModel):
-    """Store the images related to the products."""
-
-    product = models.ForeignKey(
-        Product, on_delete=models.CASCADE, related_name="images"
-    )
-    image = models.ImageField(upload_to="product_images/")
-    display_order = models.PositiveIntegerField(
-        default=0,
-        db_index=True,
-    )
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["product", "display_order"],
-                condition=Q(is_deleted=False),
-                name="unique_product_image_order",
-            )
-        ]
-        ordering = ["display_order"]

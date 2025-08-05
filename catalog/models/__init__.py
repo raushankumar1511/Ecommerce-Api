@@ -4,5 +4,4 @@ from .product import (
     Product,
     ProductAttributeValue,
     ProductCatalogue,
-    ProductImage,
 )
