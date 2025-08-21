@@ -9,7 +9,6 @@ from .models import (
     Product,
     ProductAttributeValue,
     ProductCatalogue,
-    ProductImage,
 )
 
 # Register models in admin
@@ -21,5 +20,4 @@ admin.site.register(CategoryAttribute)
 admin.site.register(Brand)
 admin.site.register(Product)
 admin.site.register(ProductCatalogue)
-admin.site.register(ProductImage)
 admin.site.register(ProductAttributeValue)

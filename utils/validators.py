@@ -1,20 +1,7 @@
-import uuid
 import re
+import uuid
 
-from django.core.validators import RegexValidator, MinLengthValidator
 from rest_framework.serializers import ValidationError
-
-
-username_validator = RegexValidator(
-    regex=r"^[a-zA-Z0-9_.-]+$",
-    message="Username must contain only letters, numbers, underscores, dots, or hyphens.",
-    code="invalid_username",
-)
-
-phone_number_validator = RegexValidator(
-    r"^\+91\d{10}$",  # Matches +91 followed by exactly 10 digits
-    "Enter a valid phone number in the format: +91XXXXXXXXXX.",
-)
 
 
 def validate_password(value):
@@ -53,3 +40,24 @@ def is_valid_uuid(value):
         return True
     except ValueError:
         return False
+
+
+def normalize_string(string):
+    """
+    Normalize a string by removing extra spaces, special characters,
+    and standardizing the format.
+    """
+    if not string:
+        return ""
+
+    # Convert to lowercase and trim whitespace
+    normalized = string.lower().strip()
+
+    # Replace multiple spaces, dashes, or special chars with a single space
+    normalized = re.sub(r"[\s\-_]+", " ", normalized)
+
+    # Remove any remaining non-alphanumeric chars (except spaces)
+    normalized = re.sub(r"[^\w\s]", "", normalized)
+
+    normalized = normalized.capitalize().strip()
+    return normalized
