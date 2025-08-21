@@ -46,7 +46,7 @@ class ProductCatalogue(BaseModel):
 class Product(BaseModel):
     """Product model to store the various variants of a product catalogue."""
 
-    product_catalog = models.ForeignKey(
+    product_catalogue = models.ForeignKey(
         ProductCatalogue, on_delete=models.CASCADE, related_name="products"
     )
     sku = models.CharField(max_length=100)
@@ -63,7 +63,7 @@ class Product(BaseModel):
         ]
 
     def __str__(self):
-        return f"{self.product_catalog.title} - {self.sku}"
+        return f"{self.product_catalogue.title} - {self.sku}"
 
     def get_attributes(self):
         """Get all the attributes of a product in key-value pair."""
