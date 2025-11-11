@@ -278,13 +278,23 @@ class ProductSerializer(DynamicFieldModelSerializer):
 
     attribute_values = ProductAttributeValueSummarySerializer(many=True, read_only=True)
     product_catalogue = ProductCatalogueBasicSerializer(read_only=True)
+    is_in_cart = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = (
             "id", "sku", "price", "stock", "product_catalogue",
-            "attribute_values", "image", "metadata", "created_at"
+            "attribute_values", "image", "metadata", "created_at",
+            "is_in_cart",
             )
+    
+    def get_is_in_cart(self, obj):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+
+        if user and user.is_authenticated:
+            return obj.cart_items.filter(cart__user=user).exists()
+        return None
 
 
 class ProductCatalogueListSerializer(serializers.ModelSerializer):
@@ -295,7 +305,7 @@ class ProductCatalogueListSerializer(serializers.ModelSerializer):
     products = ProductSerializer(
         many=True,
         read_only=True,
-        fields=("id", "sku", "price", "stock", "attribute_values", "image"),
+        fields=("id", "sku", "price", "stock", "attribute_values", "image", "is_in_cart"),
     ) # using the nested ProductSerializer by excluding the fields "product_catalogue", "metadata", "created_at".
 
     class Meta:
@@ -311,7 +321,9 @@ class ProductCatalogueRetrieveSerializer(serializers.ModelSerializer):
     products = ProductSerializer(
         many=True,
         read_only=True,
-        fields=("id", "sku", "price", "stock", "attribute_values", "image", "metadata", "created_at"),
+        fields=(
+            "id", "sku", "price", "stock", "attribute_values", "image",
+            "metadata", "created_at", "is_in_cart"),
     ) # using the nested ProductSerializer by excluding the fields "product_catalogue".
 
     class Meta:
